@@ -3,49 +3,80 @@ package esepunittests
 import "testing"
 
 func TestGetGradeA(t *testing.T) {
-	expected_value := "A"
+	expected := "A"
+	gc := NewGradeCalculator()
 
-	gradeCalculator := NewGradeCalculator()
+	gc.AddGrade("open source assignment", 100, Assignment)
+	gc.AddGrade("exam 1", 100, Exam)
+	gc.AddGrade("essay on ai ethics", 100, Essay)
 
-	gradeCalculator.AddGrade("open source assignment", 100, Assignment)
-	gradeCalculator.AddGrade("exam 1", 100, Exam)
-	gradeCalculator.AddGrade("essay on ai ethics", 100, Essay)
-
-	actual_value := gradeCalculator.GetFinalGrade()
-
-	if expected_value != actual_value {
-		t.Errorf("Expected GetGrade to return '%s'; got '%s' instead", expected_value, actual_value)
+	if got := gc.GetFinalGrade(); got != expected {
+		t.Errorf("Expected %q, got %q", expected, got)
 	}
 }
 
 func TestGetGradeB(t *testing.T) {
-	expected_value := "B"
+	expected := "B"
+	gc := NewGradeCalculator()
 
-	gradeCalculator := NewGradeCalculator()
+	gc.AddGrade("open source assignment", 80, Assignment)
+	gc.AddGrade("exam 1", 81, Exam)
+	gc.AddGrade("essay on ai ethics", 85, Essay)
 
-	gradeCalculator.AddGrade("open source assignment", 80, Assignment)
-	gradeCalculator.AddGrade("exam 1", 81, Exam)
-	gradeCalculator.AddGrade("essay on ai ethics", 85, Essay)
-
-	actual_value := gradeCalculator.GetFinalGrade()
-
-	if expected_value != actual_value {
-		t.Errorf("Expected GetGrade to return '%s'; got '%s' instead", expected_value, actual_value)
+	if got := gc.GetFinalGrade(); got != expected {
+		t.Errorf("Expected %q, got %q", expected, got)
 	}
 }
 
+// Fix: this test was incorrect because high 90s cannot yield an F.
+// Provide inputs that truly produce an F.
 func TestGetGradeF(t *testing.T) {
-	expected_value := "F"
+	expected := "F"
+	gc := NewGradeCalculator()
 
-	gradeCalculator := NewGradeCalculator()
+	gc.AddGrade("open source assignment", 20, Assignment) // drag down assignments
+	gc.AddGrade("exam 1", 50, Exam)
+	gc.AddGrade("essay on ai ethics", 40, Essay)
 
-	gradeCalculator.AddGrade("open source assignment", 100, Assignment)
-	gradeCalculator.AddGrade("exam 1", 95, Exam)
-	gradeCalculator.AddGrade("essay on ai ethics", 91, Essay)
+	if got := gc.GetFinalGrade(); got != expected {
+		t.Errorf("Expected %q, got %q", expected, got)
+	}
+}
 
-	actual_value := gradeCalculator.GetFinalGrade()
+// Extra coverage: boundaries and empty categories
 
-	if expected_value != actual_value {
-		t.Errorf("Expected GetGrade to return '%s'; got '%s' instead", expected_value, actual_value)
+func TestBoundaries(t *testing.T) {
+	// Exactly on boundaries should map to the higher letter
+	gc := NewGradeCalculator()
+	gc.AddGrade("assignment", 90, Assignment)
+	// exams, essays empty (treated as 0)
+	if gc.GetFinalGrade() != "A" {
+		t.Errorf("90 should be A threshold")
+	}
+
+	gc = NewGradeCalculator()
+	gc.AddGrade("assignment", 80, Assignment)
+	if gc.GetFinalGrade() != "B" {
+		t.Errorf("80 should be B threshold")
+	}
+
+	gc = NewGradeCalculator()
+	gc.AddGrade("assignment", 70, Assignment)
+	if gc.GetFinalGrade() != "C" {
+		t.Errorf("70 should be C threshold")
+	}
+
+	gc = NewGradeCalculator()
+	gc.AddGrade("assignment", 60, Assignment)
+	if gc.GetFinalGrade() != "D" {
+		t.Errorf("60 should be D threshold")
+	}
+}
+
+func TestEmptyCategoriesAreZero(t *testing.T) {
+	gc := NewGradeCalculator()
+	// No grades at all
+	if gc.GetFinalGrade() != "F" {
+		t.Errorf("Empty categories should yield F")
 	}
 }

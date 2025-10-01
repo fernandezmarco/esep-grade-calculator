@@ -20,13 +20,11 @@ var gradeTypeName = map[GradeType]string{
 	Essay:      "essay",
 }
 
-func (gt GradeType) String() string {
-	return gradeTypeName[gt]
-}
+func (gt GradeType) String() string { return gradeTypeName[gt] }
 
 type Grade struct {
 	Name  string
-	Grade int
+	Grade float64 // use float to avoid truncation
 	Type  GradeType
 }
 
@@ -39,60 +37,49 @@ func NewGradeCalculator() *GradeCalculator {
 }
 
 func (gc *GradeCalculator) GetFinalGrade() string {
-	numericalGrade := gc.calculateNumericalGrade()
+	n := gc.calculateNumericalGrade()
 
-	if numericalGrade >= 90 {
+	if n >= 90 {
 		return "A"
-	} else if numericalGrade >= 80 {
+	} else if n >= 80 {
 		return "B"
-	} else if numericalGrade >= 70 {
+	} else if n >= 70 {
 		return "C"
-	} else if numericalGrade >= 60 {
+	} else if n >= 60 {
 		return "D"
 	}
-
 	return "F"
 }
 
 func (gc *GradeCalculator) AddGrade(name string, grade int, gradeType GradeType) {
+	g := Grade{Name: name, Grade: float64(grade), Type: gradeType}
+
 	switch gradeType {
 	case Assignment:
-		gc.assignments = append(gc.assignments, Grade{
-			Name:  name,
-			Grade: grade,
-			Type:  Assignment,
-		})
+		gc.assignments = append(gc.assignments, g)
 	case Exam:
-		gc.exams = append(gc.exams, Grade{
-			Name:  name,
-			Grade: grade,
-			Type:  Exam,
-		})
+		gc.exams = append(gc.exams, g)
 	case Essay:
-		gc.essays = append(gc.essays, Grade{
-			Name:  name,
-			Grade: grade,
-			Type:  Essay,
-		})
+		gc.essays = append(gc.essays, g)
 	}
 }
 
-func (gc *GradeCalculator) calculateNumericalGrade() int {
-	assignment_average := computeAverage(gc.assignments)
-	exam_average := computeAverage(gc.exams)
-	essay_average := computeAverage(gc.exams)
+func (gc *GradeCalculator) calculateNumericalGrade() float64 {
+	assignmentAvg := computeAverage(gc.assignments) // assignments 50%
+	examAvg := computeAverage(gc.exams)             // exams 35%
+	essayAvg := computeAverage(gc.essays)           // essays 15%
 
-	weighted_grade := float64(assignment_average)*.5 + float64(exam_average)*.35 + float64(essay_average)*.15
-
-	return int(weighted_grade)
+	weighted := assignmentAvg*0.50 + examAvg*0.35 + essayAvg*0.15
+	return weighted
 }
 
-func computeAverage(grades []Grade) int {
-	sum := 0
-
-	for grade, _ := range grades {
-		sum += grade
+func computeAverage(grades []Grade) float64 {
+	if len(grades) == 0 {
+		return 0
 	}
-
-	return sum / len(grades)
+	sum := 0.0
+	for i := range grades {
+		sum += grades[i].Grade
+	}
+	return sum / float64(len(grades))
 }
